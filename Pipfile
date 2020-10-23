@@ -16,6 +16,7 @@ python-dotenv = "*"
 flask-restful = "*"
 flask-script = "*"
 datetime = "*"
+gunicorn = "*"
 
 [requires]
 python_version = "3.8"
