@@ -72,9 +72,9 @@ class CategoryController(Resource):
             # cek_session = Helpers().cek_session(param)
             # if cek_session['code'] == 200:
                 form_req = param['form']
+                resultData = []
                 if form_req:
                     try:
-                        resultData = []
                         for form_value in form_req:
                             name_category = form_value['name']
                             new_category = CategoryModels(name_category)
@@ -84,6 +84,7 @@ class CategoryController(Resource):
                                 "name" : name_category,
                             }
                             resultData.append(data)
+                        
                         result = {
                             "code" : 200,
                             "endpoint": "Insert Category",
@@ -128,9 +129,9 @@ class CategoryController(Resource):
             # cek_session = Helpers().cek_session(param)
             # if cek_session['code'] == 200:
                 form_req = param['form']
+                resultData = []
                 if form_req:
                     try:
-                        resultData = []
                         for form_value in form_req:
                             id_category = form_value['id_category']
                             name_category = form_value['name']
@@ -187,9 +188,9 @@ class CategoryController(Resource):
             # cek_session = Helpers().cek_session(param)
             # if cek_session['code'] == 200:
                 form_req = param['form']
+                resultData = []
                 if form_req:
                     try:
-                        resultData = []
                         for form_value in form_req:
                             id_category = form_value['id']
                             category = CategoryModels.query.filter_by(id=id_category).first()
