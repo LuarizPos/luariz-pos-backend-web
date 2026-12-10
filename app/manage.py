@@ -1,31 +1,22 @@
+from dotenv import load_dotenv
 from flask import Flask
-from flask_marshmallow import Marshmallow 
+from flask_mail import Mail
+from flask_marshmallow import Marshmallow
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 import cloudinary
-from imagekitio import ImageKit
-from flask_mail import Mail
-
-#test
-# from dotenv import load_dotenv
 import os
+from urllib.parse import quote_plus
 
-# Config ImageKit
-imagekit = ImageKit(
-    private_key = os.getenv('PRIVATE_KEY_IMAGEKIT'),
-    public_key = os.getenv('PUBLIC_KEY_IMAGEKIT'),
-    url_endpoint = os.getenv('URL_ENDPOINT_IMAGEKIT'),
-)
-UseImagekit = os.getenv('USE_IMAGEKIT')
+# Baca .env sebelum os.getenv dipakai di bawah.
+load_dotenv()
 
 #Config Cloudinary
-cloudinary.config( 
+cloudinary.config(
   cloud_name = os.getenv('CLOUD_NAME'),
   api_key = os.getenv('API_KEY'),
   api_secret = os.getenv('API_SECRET'),
 )
-UseCloundiary = os.getenv('USE_CLOUDINARY')
-
 #Config Flask
 picFolder = os.path.join('../assets','images')
 picFolderTempate = os.path.join('../assets','/template/images')
@@ -34,8 +25,15 @@ DB_USERNAME = os.getenv('DB_USERNAME')
 DB_PASSWORD = os.getenv('DB_PASSWORD')
 DB_HOST = os.getenv('DB_HOST')
 app = Flask(__name__,template_folder='../view',static_folder = "../assets")
-app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://{}:{}@{}/{}'.format(DB_USERNAME,DB_PASSWORD,DB_HOST,DB_DATABASE)
+# DATABASE_URL dipakai untuk Neon: postgresql://user:pass@host/db?sslmode=require
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL') or 'postgresql://{}:{}@{}/{}'.format(quote_plus(DB_USERNAME or ''),quote_plus(DB_PASSWORD or ''),DB_HOST,DB_DATABASE)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Neon memutus koneksi saat idle. Cek koneksi sebelum dipakai dan daur ulang berkala.
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
+    'connect_args': {'connect_timeout': 10},
+}
 app.config['JSON_SORT_KEYS'] = False
 app.config['IMAGE_FOLDER'] = picFolder
 app.config['IMAGE_FOLDER_TEMPLATE'] = picFolderTempate
@@ -50,9 +48,7 @@ app.config['MAIL_USE_SSL'] = True
 db = SQLAlchemy(app)
 ma = Marshmallow(app)
 mail = Mail(app)
-migrate = Migrate(app,db)
-db.init_app(app)
-migrate.init_app(app,db)
+migrate = Migrate(app, db)
 
 
 

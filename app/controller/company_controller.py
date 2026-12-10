@@ -1,13 +1,28 @@
 from app.models.company_models import CompanyModels, CompanySchema
 from flask_restful import Resource
-from app.helpers.helpers import Helpers
+from app.helpers.helpers import Helpers, raise_db_error
 from app.helpers.response import ResponseApi
 from app.manage import db
-import pdb
 import io
 
-company_schema = CompanySchema()
-companys_schema = CompanySchema(many=True)
+_company_schema = None
+_companys_schema = None
+
+
+def _get_company_schema():
+    global _company_schema, _companys_schema
+
+    if _company_schema is None:
+        _company_schema = CompanySchema()
+        _companys_schema = CompanySchema(many=True)
+
+    return _company_schema
+
+
+def _get_companys_schema():
+    _get_company_schema()
+    return _companys_schema
+
 
 class ComponyController(Resource):
     def get_company(self,param):
@@ -22,13 +37,14 @@ class ComponyController(Resource):
                         id_company = form_req['id_company']
                         if show_all:
                             Company = CompanyModels.query.all()
-                            data = companys_schema.dump(Company)
+                            data = _get_companys_schema().dump(Company)
                         else:
                             Company = CompanyModels.query.filter_by(id=id_company).first()
-                            data = company_schema.dump(Company)
+                            data = _get_company_schema().dump(Company)
                         
                         result = ResponseApi().error_response(200, "Get Company", "Get Company Succes", start_time, data)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Company", error, start_time)
                 else:
@@ -75,6 +91,7 @@ class ComponyController(Resource):
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Company", error, start_time)
                 else:
@@ -122,6 +139,7 @@ class ComponyController(Resource):
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update Company", error, start_time)
                 else:
@@ -146,7 +164,7 @@ class ComponyController(Resource):
                             delete_All = form_value['delete_all']
                             if delete_All:
                                 Company = CompanyModels.query.order_by(CompanyModels.id.asc())
-                                data_company = companys_schema.dump(Company)
+                                data_company = _get_companys_schema().dump(Company)
                                 for Company_value in data_company:
                                     data = {
                                         'id':Company_value['id'],
@@ -164,7 +182,7 @@ class ComponyController(Resource):
                             else:
                                 id_company = form_value['id_company']
                                 Company = CompanyModels.query.filter_by(id=id_company).first()
-                                Company_value = company_schema.dump(Company)
+                                Company_value = _get_company_schema().dump(Company)
                                 db.session.delete(Company)
                                 db.session.commit()
                                 data = {
@@ -181,6 +199,7 @@ class ComponyController(Resource):
 
                         result = ResponseApi().error_response(200, "Delete Company", "Delete Company Succes", start_time, resultData)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Company", error, start_time)
                 else:

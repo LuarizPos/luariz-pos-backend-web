@@ -1,17 +1,46 @@
 from app.models.category_models import CategoryModels, CategorySchema
 from app.models.product_models import ProductModels, ProductSchema
 from flask_restful import Resource
-from app.helpers.helpers import Helpers
+from app.helpers.helpers import Helpers, raise_db_error
 from app.helpers.response import ResponseApi
 from app.manage import db
-import pdb
 import io
 
+_category_schema = None
+_categorys_schema = None
+_product_schema = None
+_products_schema = None
 
-category_schema = CategorySchema()
-categorys_schema = CategorySchema(many=True)
-product_schema = ProductSchema()
-products_schema = ProductSchema(many=True)
+
+def _get_category_schema():
+    global _category_schema, _categorys_schema
+
+    if _category_schema is None:
+        _category_schema = CategorySchema()
+        _categorys_schema = CategorySchema(many=True)
+
+    return _category_schema
+
+
+def _get_categorys_schema():
+    _get_category_schema()
+    return _categorys_schema
+
+
+def _get_product_schema():
+    global _product_schema, _products_schema
+
+    if _product_schema is None:
+        _product_schema = ProductSchema()
+        _products_schema = ProductSchema(many=True)
+
+    return _product_schema
+
+
+def _get_products_schema():
+    _get_product_schema()
+    return _products_schema
+
 
 class CategoryController(Resource):
     def get_category(self,param):
@@ -27,7 +56,7 @@ class CategoryController(Resource):
                         id_category = form_req['id_category']
                         if show_all:
                             Category = CategoryModels.query.all()
-                            data_category = categorys_schema.dump(Category)
+                            data_category = _get_categorys_schema().dump(Category)
                             for category_value in data_category:
                                 id_category = int(category_value['id'])
                                 total_product = ProductModels.query.filter_by(id_category=id_category).count()
@@ -39,7 +68,7 @@ class CategoryController(Resource):
                                 resultData.append(data)
                         else:
                             Category = CategoryModels.query.filter_by(id=id_category).first()
-                            data_category = category_schema.dump(Category)
+                            data_category = _get_category_schema().dump(Category)
                             id_category = int(data_category['id'])
                             total_product = ProductModels.query.filter_by(id_category=id_category).count()
                             data = {
@@ -51,6 +80,7 @@ class CategoryController(Resource):
                         
                         result = ResponseApi().error_response(200, "Get Category", "Get Category Succes", start_time, resultData)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Category", error, start_time)
                 else:
@@ -78,7 +108,7 @@ class CategoryController(Resource):
                             db.session.add(new_category)
                             db.session.commit()
                             Category = CategoryModels.query.filter_by(name=name_category).first()
-                            data_category = category_schema.dump(Category)
+                            data_category = _get_category_schema().dump(Category)
                             data = {
                                 "id_company" : data_category['id_company'],
                                 "id_category" : data_category['id'],
@@ -88,6 +118,7 @@ class CategoryController(Resource):
                             
                         result = ResponseApi().error_response(200, "Insert Category", "Insert Category Succes", start_time, resultData)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Category", error, start_time)
                 else:
@@ -149,7 +180,7 @@ class CategoryController(Resource):
                             delete_All = form_value['delete_all']
                             if delete_All:
                                 category = CategoryModels.query.order_by(CategoryModels.id.asc())
-                                data_category = categorys_schema.dump(category)
+                                data_category = _get_categorys_schema().dump(category)
                                 for category_value in data_category:
                                     data = {
                                         'id_category':category_value['id'],
@@ -161,7 +192,7 @@ class CategoryController(Resource):
                             else:
                                 id_category = form_value['id_category']
                                 category = CategoryModels.query.filter_by(id=id_category).first()
-                                category_value = category_schema.dump(category)
+                                category_value = _get_category_schema().dump(category)
                                 db.session.delete(category)
                                 db.session.commit()
                                 data = {
@@ -172,6 +203,7 @@ class CategoryController(Resource):
                         result = ResponseApi().error_response(200, "Delete Category", "Delete Category Succes", start_time, resultData)
                         
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Category", error, start_time)
                 else:

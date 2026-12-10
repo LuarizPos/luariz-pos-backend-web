@@ -1,15 +1,51 @@
 from flask_restful import Resource
 from datetime import datetime, timedelta
-from app.models.users_models import UsersModel, UsersSchema
-import hashlib 
+from werkzeug.security import generate_password_hash, check_password_hash
+import hashlib
 import base64
 import pybase64
 import json
 import os
-import pdb
 
-user_schema = UsersSchema()
-users_schema = UsersSchema(many=True)
+from app.models.users_models import UsersModel, UsersSchema
+
+_user_schema = None
+
+
+def _get_user_schema():
+    global _user_schema
+
+    if _user_schema is None:
+        _user_schema = UsersSchema()
+
+    return _user_schema
+
+
+_HASH_PREFIXES = ('scrypt:', 'pbkdf2:')
+
+
+def hash_password(plain):
+    return generate_password_hash(plain)
+
+
+def verify_password(stored, plain):
+    """Cocokkan password. Hash MD5 lama masih diterima supaya user lama bisa login."""
+    if (stored or '').startswith(_HASH_PREFIXES):
+        return check_password_hash(stored, plain)
+    return stored == hashlib.md5(plain.encode('utf-8')).hexdigest()
+
+
+def needs_rehash(stored):
+    return not (stored or '').startswith(_HASH_PREFIXES)
+
+
+def raise_db_error(error):
+    """Lemparkan ulang error DB supaya ditangani satu handler JSON 503, bukan ditelan except controller."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    if isinstance(error, SQLAlchemyError):
+        raise error
+
 
 class Helpers(Resource):
     def encode_auth(self,param):
@@ -41,29 +77,44 @@ class Helpers(Resource):
     def decode_image(self,image_encode):
         try:
             image_bytes = image_encode.encode('utf-8')
-            image_decode = pybase64.b64decode(image_bytes, altchars='_:', validate=True)
+            # Frontend mengirim base64 standar (dengan + dan /).
+            return base64.b64decode(image_bytes, validate=False)
         except Exception as e:
-            image_decode = 0
-        return image_decode
+            # Token dan potongan image memakai skema lama; kembalikan bytes kosong.
+            return b''
     
     def cek_auth(self,param):
         body_req = {
-            "secret_text": os.getenv('SECRET_TOKEN')
+            "secret_text": os.getenv('SECRET_TOKEN') or ''
         }
         encode_token = self.encode_auth(body_req)
-        condition = "True" if encode_token == param['auth'] else "False" 
-        return condition
+        return encode_token == param['auth']
 
     def cek_session(self,param):
-        decode_token = self.decode_token(param)
-        decode_token = json.loads(decode_token)
-        time_session = decode_token['expired_session']
-        status_token = decode_token['status']
-        code_activated = decode_token['code_activated']
-        email_token = decode_token['email']
-        # print(decode_token)
-        # pdb.run('mymodule.test()')
-        expired_session = datetime.strptime(time_session,"%Y/%m/%d %H:%M:%S")
+        try:
+            decode_token = json.loads(self.decode_token(param))
+        except Exception:
+            return {
+                "code": 401,
+                "message": "Session token is invalid",
+                "time_session": "",
+                "code_activated": "",
+                "data": {}
+            }
+        try:
+            time_session = decode_token['expired_session']
+            status_token = decode_token['status']
+            code_activated = decode_token['code_activated']
+            email_token = decode_token['email']
+            expired_session = datetime.strptime(time_session,"%Y/%m/%d %H:%M:%S")
+        except Exception:
+            return {
+                "code": 401,
+                "message": "Session token is invalid",
+                "time_session": "",
+                "code_activated": "",
+                "data": {}
+            }
         date_now = datetime.today()
         if expired_session <= date_now:
             result = {
@@ -75,7 +126,15 @@ class Helpers(Resource):
             }
         else:
             user = UsersModel.query.filter_by(email=email_token).first()
-            user_response = user_schema.dump(user)
+            if user is None:
+                return {
+                    "code": 401,
+                    "message": "Session user not found",
+                    "time_session": "",
+                    "code_activated": "",
+                    "data": {}
+                }
+            user_response = _get_user_schema().dump(user)
             status_db   = user_response['status']
             if status_db == 'confirm':
                 result = {

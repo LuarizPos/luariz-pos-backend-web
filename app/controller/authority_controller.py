@@ -1,12 +1,27 @@
 from app.models.authority_models import AuthorityModels, AuthoritySchema
 from flask_restful import Resource
-from app.helpers.helpers import Helpers
+from app.helpers.helpers import Helpers, raise_db_error
 from app.helpers.response import ResponseApi
 from app.manage import db
-import pdb
 
-authority_schema = AuthoritySchema()
-authoritys_schema = AuthoritySchema(many=True)
+_authority_schema = None
+_authoritys_schema = None
+
+
+def _get_authority_schema():
+    global _authority_schema, _authoritys_schema
+
+    if _authority_schema is None:
+        _authority_schema = AuthoritySchema()
+        _authoritys_schema = AuthoritySchema(many=True)
+
+    return _authority_schema
+
+
+def _get_authoritys_schema():
+    _get_authority_schema()
+    return _authoritys_schema
+
 
 class AuthorityController(Resource):
 
@@ -23,7 +38,7 @@ class AuthorityController(Resource):
                         id_authority = form_req['id_authority']
                         if show_all:
                             Authority = AuthorityModels.query.all()
-                            data_auth = authoritys_schema.dump(Authority)
+                            data_auth = _get_authoritys_schema().dump(Authority)
                             for auth_value in data_auth:
                                 if(auth_value):
                                     data = {
@@ -34,7 +49,7 @@ class AuthorityController(Resource):
 
                         else:
                             Authority = AuthorityModels.query.filter_by(id=id_authority).first()
-                            data_auth = authority_schema.dump(Authority)
+                            data_auth = _get_authority_schema().dump(Authority)
                             data = {
                                 "id_authority": data_auth['id'],
                                 "name_authority": data_auth['name_authority'],
@@ -43,6 +58,7 @@ class AuthorityController(Resource):
                         
                         result = ResponseApi().error_response(200, "Delete Authority", "Get Authority Succes", start_time, resultData)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Authority", error, start_time)
                 else:
@@ -77,6 +93,7 @@ class AuthorityController(Resource):
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Authority", error, start_time)
                 else:
@@ -112,6 +129,7 @@ class AuthorityController(Resource):
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update Authority", error, start_time)
                 else:
@@ -137,7 +155,7 @@ class AuthorityController(Resource):
                             delete_All = form_value['delete_all']
                             if delete_All:
                                 Authority = AuthorityModels.query.order_by(AuthorityModels.id.asc())
-                                data_authority = authoritys_schema.dump(Authority)
+                                data_authority = _get_authoritys_schema().dump(Authority)
                                 for auth_value in data_authority:
                                     data = {
                                         'id':auth_value['id'],
@@ -149,7 +167,7 @@ class AuthorityController(Resource):
                             else:
                                 id_authority = form_value['id_authority']
                                 Authority = AuthorityModels.query.filter_by(id=id_authority).first()
-                                Authority_value = authority_schema.dump(Authority)
+                                Authority_value = _get_authority_schema().dump(Authority)
                                 db.session.delete(Authority)
                                 db.session.commit()
                                 data = {
@@ -161,6 +179,7 @@ class AuthorityController(Resource):
                         result = ResponseApi().error_response(200, "Delete Authority", "Delete Authority Succes", start_time, resultData)
                         
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Authority", error, start_time)
                 else:

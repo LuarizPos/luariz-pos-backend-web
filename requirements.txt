@@ -1,16 +1,15 @@
-flask = "*"
-flask-sqlalchemy = "*"
-flask-marshmallow = "*"
-marshmallow-sqlalchemy = "*"
-flask-migrate = "*"
-mysqlclient = "*"
-python-dotenv = "*"
-flask-restful = "*"
-flask-script = "*"
-datetime = "*"
-gunicorn = "*"
-pybase64 = "*"
-Pillow = "*"
-cloudinary = "*"
-imagekitio = "*"
-flask-mail = "*"
+flask
+flask-sqlalchemy
+flask-marshmallow
+marshmallow-sqlalchemy
+marshmallow<4
+flask-migrate
+psycopg2-binary
+python-dotenv
+flask-restful
+flask-script
+gunicorn
+pybase64
+Pillow
+cloudinary
+flask-mail

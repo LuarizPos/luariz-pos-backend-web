@@ -1,6 +1,6 @@
 from app.models.cart_models import CartModels, CartSchema
 from flask_restful import Resource
-from app.helpers.helpers import Helpers
+from app.helpers.helpers import Helpers, raise_db_error
 from app.helpers.response import ResponseApi
 from app.manage import db
 import pdb
@@ -29,6 +29,7 @@ class CartController(Resource):
                         
                         result = ResponseApi().error_response(200, "Delete Cart", "Get Cart Succes", start_time, data)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Cart", error, start_time)
                 else:
@@ -68,6 +69,7 @@ class CartController(Resource):
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Cart", error, start_time)
                 else:
@@ -115,6 +117,7 @@ class CartController(Resource):
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update Cart", error, start_time)
                 else:
@@ -168,6 +171,7 @@ class CartController(Resource):
                         
                         result = ResponseApi().error_response(200, "Delete Cart", "Cart Delete Succes", start_time, resultData)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Cart", error, start_time)
                 else:

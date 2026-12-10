@@ -1,4 +1,4 @@
-from flask import Blueprint
+from flask import Blueprint, jsonify
 from app.controller.user_controller import UsersController
 from app.controller.product_controller import ProductController
 from app.controller.category_controller import CategoryController
@@ -6,10 +6,42 @@ from app.controller.company_controller import ComponyController
 from app.controller.transaction_controller import TransactionController
 from app.controller.authority_controller import AuthorityController
 from app.controller.dashboard_controller import DashboardController
-import os
 from flask import request
+from app.helpers.response import ResponseApi
 
 urls_blueprint = Blueprint('urls', __name__, url_prefix='/v1')
+
+# Endpoint yang tidak membaca header sama sekali.
+_PUBLIC_ENDPOINTS = {'urls.generate_token', 'urls.decode_token', 'urls.get_email'}
+# Endpoint yang hanya membaca Authorization (belum punya session).
+_AUTH_ONLY_ENDPOINTS = _PUBLIC_ENDPOINTS | {'urls.register_user', 'urls.login_user', 'urls.logout_user'}
+
+
+@urls_blueprint.before_request
+def require_auth_headers():
+    """Balas 401 bila header wajib tidak ada, supaya route bisa membacanya tanpa KeyError."""
+    # Preflight CORS tidak membawa header, jadi harus lolos.
+    if request.method == 'OPTIONS' or request.endpoint in _PUBLIC_ENDPOINTS:
+        return None
+    required = ('Authorization',) if request.endpoint in _AUTH_ONLY_ENDPOINTS else ('Authorization', 'Token')
+    missing = [name for name in required if not request.headers.get(name)]
+    if not missing:
+        return None
+    result = ResponseApi().error_response(
+        401, 'Authentication', 'Header is missing: ' + ', '.join(missing), ResponseApi().microtime(True)
+    )
+    return jsonify(ResponseApi().response_api(result)), 401
+
+@urls_blueprint.after_request
+def mark_auth_failure(response):
+    """Session tidak valid/kedaluwarsa dibalas HTTP 401, supaya frontend kembali ke /login."""
+    if response.is_json:
+        body = response.get_json() or {}
+        code = body.get('API_LuarizPos', {}).get('Message', {}).get('Code')
+        if response.status_code == 200 and code in (401, 440):
+            response.status_code = 401
+    return response
+
 
 # ======================router user ============================
 @urls_blueprint.route('/dashboard', methods=['GET'])

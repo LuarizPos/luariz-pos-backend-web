@@ -9,7 +9,7 @@ class UsersModel(db.Model):
     name = db.Column(db.String(60), index=True, unique=True)
     email = db.Column(db.String(60), index=True, unique=True)
     address = db.Column(db.String(500))
-    password = db.Column(db.String(128))
+    password = db.Column(db.String(255))
     no_telp = db.Column(db.String(15))
     user_role_id =  db.Column(db.Integer)
     token =  db.Column(db.String(500))

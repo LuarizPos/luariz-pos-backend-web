@@ -1,13 +1,28 @@
 from app.models.transaction_models import TransactionModels, TransactionSchema
 from flask_restful import Resource
-from app.helpers.helpers import Helpers
+from app.helpers.helpers import Helpers, raise_db_error
 from app.helpers.response import ResponseApi
 from app.manage import db
-import pdb
 import io
 
-transaction_schema = TransactionSchema()
-transactions_schema = TransactionSchema(many=True)
+_transaction_schema = None
+_transactions_schema = None
+
+
+def _get_transaction_schema():
+    global _transaction_schema, _transactions_schema
+
+    if _transaction_schema is None:
+        _transaction_schema = TransactionSchema()
+        _transactions_schema = TransactionSchema(many=True)
+
+    return _transaction_schema
+
+
+def _get_transactions_schema():
+    _get_transaction_schema()
+    return _transactions_schema
+
 
 class TransactionController(Resource):
     def get_transaction(self,param):
@@ -22,14 +37,15 @@ class TransactionController(Resource):
                         id_transaction = form_req['id_transaction']
                         if show_all:
                             Transaction = TransactionModels.query.all()
-                            data = transactions_schema.dump(Transaction)
+                            data = _get_transactions_schema().dump(Transaction)
                             
                         else:
                             Transaction = TransactionModels.query.filter_by(id=id_transaction).first()
-                            data = transactions_schema.dump(Transaction)
+                            data = _get_transactions_schema().dump(Transaction)
                         
                         result = ResponseApi().error_response(200, "Get Transaction", "Get Transaction Succes", start_time, data)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Transaction", error, start_time) 
                 else:
@@ -76,6 +92,7 @@ class TransactionController(Resource):
                         # pdb.run('mymodule.test()')
 
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Transaction", error, start_time) 
                 else:
@@ -122,6 +139,7 @@ class TransactionController(Resource):
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update Transaction", error, start_time) 
                 else:
@@ -146,7 +164,7 @@ class TransactionController(Resource):
                             delete_All = form_value['delete_all']
                             if delete_All:
                                 Transaction = TransactionModels.query.order_by(TransactionModels.id.asc())
-                                data_transaction = transactions_schema.dump(Transaction)
+                                data_transaction = _get_transactions_schema().dump(Transaction)
                                 for transaction_value in data_transaction:
                                     data = {
                                         'id':transaction_value['id'],
@@ -163,7 +181,7 @@ class TransactionController(Resource):
                             else:
                                 id_transaction = form_value['id_transaction']
                                 Transaction = TransactionModels.query.filter_by(id=id_transaction).first()
-                                transaction_value = transaction_schema.dump(Transaction)
+                                transaction_value = _get_transaction_schema().dump(Transaction)
                                 db.session.delete(Transaction)
                                 db.session.commit()
                                 data = {
@@ -179,6 +197,7 @@ class TransactionController(Resource):
                         
                         result = ResponseApi().error_response(200, "Delete Transaction", "Delete Transaction Succes", start_time, resultData)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Transaction", error, start_time) 
                 else:

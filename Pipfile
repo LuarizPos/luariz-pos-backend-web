@@ -24,7 +24,6 @@ jinja2 = "*"
 numpy = "*"
 flask-cors = "*"
 cloudinary = "*"
-imagekitio = "*"
 flask-mail = "*"
 pipfile = "*"
 

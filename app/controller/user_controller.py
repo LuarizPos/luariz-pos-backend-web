@@ -1,23 +1,39 @@
 from flask import jsonify
 from flask_restful import Resource
-from app.helpers.helpers import Helpers
+from app.helpers.helpers import Helpers, hash_password, needs_rehash, raise_db_error, verify_password
 from app.helpers.response import ResponseApi
 from app.helpers.validation import ValidationInput
 from app.helpers.send_email import SendEmail
 from app.manage import db
 from datetime import datetime, timedelta
-from app.models.users_models import UsersModel, UsersSchema
-from app.models.company_models import CompanyModels, CompanySchema
 import json
 import os
-import pdb
-import hashlib
 import secrets
 
-user_schema = UsersSchema()
-users_schema = UsersSchema(many=True)
-company_schema = CompanySchema()
-companys_schema = CompanySchema(many=True)
+from app.models.users_models import UsersModel, UsersSchema
+from app.models.company_models import CompanyModels, CompanySchema
+
+_user_schema = None
+_company_schema = None
+
+
+def _get_user_schema():
+    global _user_schema
+
+    if _user_schema is None:
+        _user_schema = UsersSchema()
+
+    return _user_schema
+
+
+def _get_company_schema():
+    global _company_schema
+
+    if _company_schema is None:
+        _company_schema = CompanySchema()
+
+    return _company_schema
+
 
 class UsersController(Resource):
     def get_user(self,param):
@@ -32,7 +48,7 @@ class UsersController(Resource):
                     email = input_data['email']
                     user = UsersModel.query.filter_by(email=email).first()
                     if user:
-                        user_response = user_schema.dump(user)
+                        user_response = _get_user_schema().dump(user)
                         data = {
                             "id":user_response['id'],
                             "name":user_response['name'],
@@ -73,16 +89,16 @@ class UsersController(Resource):
                     if Email['code'] == 200:
                         try:
                             Companys = CompanyModels.query.filter_by(name=input_data["company_name"]).first()
-                            data_companys = company_schema.dump(Companys)
+                            data_companys = _get_company_schema().dump(Companys)
                             if not data_companys:
                                 new_company = CompanyModels(input_data['company_name'], input_data['address'], input_data['no_telp'], 
                                         '', '', input_data['email'], '')
                                 db.session.add(new_company)
                                 db.session.commit()
                                 Company = CompanyModels.query.filter_by(name=input_data["company_name"]).first()
-                                data_company = company_schema.dump(Company)
+                                data_company = _get_company_schema().dump(Company)
                                 if data_company:
-                                    new_user = UsersModel(input_data['name'], input_data['email'] , input_data['no_telp'], input_data['password'], input_data['role_id'], 'null', data_company["id"], input_data['address'],'not_confirm',code_activated)
+                                    new_user = UsersModel(input_data['name'], input_data['email'] , input_data['no_telp'], hash_password(input_data['password']), input_data['role_id'], 'null', data_company["id"], input_data['address'],'not_confirm',code_activated)
                                     db.session.add(new_user)
                                     db.session.commit()
                                     encode_validation = Helpers().create_session(input_data,'not_confirm',code_activated)
@@ -99,6 +115,7 @@ class UsersController(Resource):
                             else:
                                 result = ResponseApi().error_response(400, "Register", "Company Already Exist Please Change Your Name Company", start_time)
                         except Exception as e:
+                            raise_db_error(e)
                             error  = str(e)
                             result = ResponseApi().error_response(400, "Register", error, start_time) 
                     else:
@@ -128,16 +145,20 @@ class UsersController(Resource):
                         password = input_data['password']
                         user = UsersModel.query.filter_by(email=email).first()
                         if user:
-                            user_response = user_schema.dump(user)
+                            user_response = _get_user_schema().dump(user)
                             if user_response['status'] == 'not_confirm':
                                 result = ResponseApi().error_response(400, "Login", "Your account email is not verify", start_time)
                             else:
-                                if user_response['password'] == password:
+                                if verify_password(user_response['password'], password):
+                                    if needs_rehash(user_response['password']):
+                                        # User lama masih pakai MD5: simpan ulang sebagai hash baru.
+                                        user.password = hash_password(password)
+                                        db.session.commit()
                                     encode_token = Helpers().create_session(user_response,'Active', user_response['code_activated'])
                                     update_session = self.update_session_user(user_response['id'],encode_token,"Active")
                                     if update_session: 
                                         Company = CompanyModels.query.filter_by(id=user_response["id_company"]).first()
-                                        data_company = company_schema.dump(Company)
+                                        data_company = _get_company_schema().dump(Company)
                                         # print(data_company['name'])
                                         # pdb.run('mymodule.test()')
                                         data = {
@@ -158,6 +179,7 @@ class UsersController(Resource):
                     else:
                         result = ResponseApi().error_response(validation['code'], "Logout", validation['message'], start_time)
                 except Exception as e:
+                    raise_db_error(e)
                     error  = str(e)
                     result = ResponseApi().error_response(400, "Login", error, start_time) 
             else:
@@ -180,7 +202,7 @@ class UsersController(Resource):
                         email = input_data['email']
                         user = UsersModel.query.filter_by(email=email).first()
                         if user:
-                            user_response = user_schema.dump(user)
+                            user_response = _get_user_schema().dump(user)
                             expired_session = (datetime.now() + timedelta(minutes = int(os.getenv('SESSION_EXPIRED'))))
                             data_user = {
                                 "name":user_response['name'],
@@ -204,6 +226,7 @@ class UsersController(Resource):
                     else:
                         result = ResponseApi().error_response(validation['code'], "Logout", validation['message'], start_time)
                 except Exception as e:
+                    raise_db_error(e)
                     error  = str(e)
                     result = ResponseApi().error_response(400, "Logout", error, start_time) 
             else:
@@ -240,10 +263,10 @@ class UsersController(Resource):
                             data['email'] = email
                                 
                             user = UsersModel.query.filter_by(id=id_user).first()
-                            user_response = user_schema.dump(user)
+                            user_response = _get_user_schema().dump(user)
                             if old_password:
-                                if hashlib.md5(old_password.encode('utf-8')).hexdigest() == user_response['password']:
-                                    data['password'] = hashlib.md5(new_password.encode('utf-8')).hexdigest()
+                                if verify_password(user_response['password'], old_password):
+                                    data['password'] = hash_password(new_password)
                                 else:
                                     result = ResponseApi().error_response(400, "Update User", "Old Password is Wrong", start_time)
                                     response = ResponseApi().response_api(result)
@@ -255,6 +278,7 @@ class UsersController(Resource):
                             resultData.append(data)
                             result = ResponseApi().error_response(200, "Update Company", "Update Company Succes", start_time, resultData)
                     except Exception as e:
+                        raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update User", error, start_time)
                 else:
@@ -272,7 +296,7 @@ class UsersController(Resource):
         user.token = token
         user.status = status
         db.session.commit()
-        return user_schema.dump(user)
+        return _get_user_schema().dump(user)
     
     def verify_account(self,param):
             start_time = ResponseApi().microtime(True)
@@ -285,7 +309,8 @@ class UsersController(Resource):
                     data = {}
                     resultData = []
                     if user:
-                        user_response = user_schema.dump(user)
+                        user_response = _get_user_schema().dump(user)
+                        user_response = _get_user_schema().dump(user)
                         if user_response['code_activated'] == cek_session['code_activated']:
                             data['status'] = 'confirm'
                             data['email'] = user_response['email']
@@ -299,6 +324,7 @@ class UsersController(Resource):
                     else:
                         result = ResponseApi().error_response(400, "Verify Users", "Your account email is wrong", start_time)
                 except Exception as e:
+                    raise_db_error(e)
                     error  = str(e)
                     result = ResponseApi().error_response(400, "Verify Users", error, start_time)
             else:

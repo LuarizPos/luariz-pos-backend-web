@@ -1,5 +1,4 @@
 from flask_restful import Resource
-import hashlib
 
 class ValidationInput(Resource):
 
@@ -59,7 +58,7 @@ class ValidationInput(Resource):
                 "result": {
                     'name': param['name'],
                     'email': param['email'],
-                    'password': hashlib.md5(param['password_1'].encode('utf-8')).hexdigest(),
+                    'password': param['password_1'],
                     'role_id': param['role_id'],
                     'company_name': param['company_name'],
                     'address': param['address'],
@@ -87,7 +86,7 @@ class ValidationInput(Resource):
                 "message": "Param Complete",
                 "result": {
                     'email': param['email'],
-                    'password': hashlib.md5(param['password'].encode('utf-8')).hexdigest(),
+                    'password': param['password'],
                 }
             }
         return result

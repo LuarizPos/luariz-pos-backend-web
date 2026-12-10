@@ -43,8 +43,8 @@ class ResponseApi(Resource):
         result = {
             "code" : code,
             "SpeedTime" : self.speed_response(start_time),
-            "endpoint": messege,
-            "message": endpoint,
+            "endpoint": endpoint,
+            "message": messege,
             "result": result
         }
         return result
