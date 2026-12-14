@@ -11,44 +11,74 @@ from app.helpers.response import ResponseApi
 
 urls_blueprint = Blueprint('urls', __name__, url_prefix='/v1')
 
-# Endpoint yang tidak membaca header sama sekali.
-_PUBLIC_ENDPOINTS = {'urls.generate_token', 'urls.decode_token', 'urls.get_email'}
-# Endpoint yang hanya membaca Authorization (belum punya session).
-_AUTH_ONLY_ENDPOINTS = _PUBLIC_ENDPOINTS | {'urls.register_user', 'urls.login_user', 'urls.logout_user'}
+
+def _json_response(payload):
+    """Kembalikan (body, HTTP status) sesuai Message.Code (kontrak T-05)."""
+    if isinstance(payload, tuple):
+        # sudah (response, status)
+        return payload
+    try:
+        code = int(payload['API_LuarizPos']['Message']['Code'])
+    except Exception:
+        code = 200
+    # 500/503 tetap sebagai status; lainnya = code
+    if code in (500, 503):
+        return jsonify(payload), code
+    return jsonify(payload), code
+
+# Endpoint yang tidak membaca header sama sekali / ditutup.
+# generate_token/decode_token ditutup (T-03 W4): tidak diekspos publik.
+_PUBLIC_ENDPOINTS = {'urls.get_email', 'urls.generate_token', 'urls.decode_token'}
+# Endpoint publik yang tidak butuh session token (belum login). Token endpoints ditutup terpisah.
+_NO_SESSION_ENDPOINTS = {'urls.get_email', 'urls.register_user', 'urls.login_user', 'urls.logout_user'}
 
 
 @urls_blueprint.before_request
 def require_auth_headers():
-    """Balas 401 bila header wajib tidak ada, supaya route bisa membacanya tanpa KeyError."""
-    # Preflight CORS tidak membawa header, jadi harus lolos.
+    """T-03: no static public Authorization gate.
+    Protected endpoints require a session Token header; public/auth endpoints do not.
+    Preflight CORS must pass."""
     if request.method == 'OPTIONS' or request.endpoint in _PUBLIC_ENDPOINTS:
         return None
-    required = ('Authorization',) if request.endpoint in _AUTH_ONLY_ENDPOINTS else ('Authorization', 'Token')
-    missing = [name for name in required if not request.headers.get(name)]
-    if not missing:
+    if request.endpoint in _NO_SESSION_ENDPOINTS:
         return None
-    result = ResponseApi().error_response(
-        401, 'Authentication', 'Header is missing: ' + ', '.join(missing), ResponseApi().microtime(True)
-    )
-    return jsonify(ResponseApi().response_api(result)), 401
+    # Protected endpoints: require session token.
+    if not request.headers.get('Token'):
+        result = ResponseApi().error_response(
+            401, 'Authentication', 'Header is missing: Token', ResponseApi().microtime(True)
+        )
+        return jsonify(ResponseApi().response_api(result)), 401
+    return None
 
 @urls_blueprint.after_request
 def mark_auth_failure(response):
-    """Session tidak valid/kedaluwarsa dibalas HTTP 401, supaya frontend kembali ke /login."""
+    """Kontrak T-05: HTTP status = Message.Code (kecuali infra 500/503 tetap).
+    401/440 (sesi invalid/kedaluwarsa) tetap 401 agar frontend redirect ke /login.
+    Gagal login TIDAK boleh 401 (controller mengembalikan 400/403)."""
     if response.is_json:
         body = response.get_json() or {}
         code = body.get('API_LuarizPos', {}).get('Message', {}).get('Code')
-        if response.status_code == 200 and code in (401, 440):
-            response.status_code = 401
+        if isinstance(code, int):
+            if code in (401, 440):
+                response.status_code = 401
+            elif code in (500, 503):
+                response.status_code = code
+            else:
+                response.status_code = code
     return response
 
 
-# ======================router user ============================
-@urls_blueprint.route('/dashboard', methods=['GET'])
+# ======================router dashboard ============================
+@urls_blueprint.route('/dashboard', methods=['GET', 'POST'])
 def get_dashboard():
+    form = {}
+    if request.method == 'POST':
+        body = request.get_json(silent=True) or {}
+        form = body.get('Dashboard') or body.get('dashboard') or {}
     param = {
-        'auth':request.headers['Authorization'],
-        'token':request.headers['Token']
+        'form': form,
+        'auth':request.headers.get('Authorization'),
+        'token':request.headers.get('Token')
     }
     return DashboardController().get_dashboard(param)
 
@@ -57,7 +87,7 @@ def get_dashboard():
 def get_user():
     param = {
         'form':request.json['GetUser'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     return UsersController().get_user(param)
@@ -66,7 +96,7 @@ def get_user():
 def register_user():
     param = {
         'form':request.json['Register'],
-        'auth':request.headers['Authorization']
+        'auth':request.headers.get('Authorization')
         
     }
     return UsersController().register_user(param)
@@ -75,7 +105,7 @@ def register_user():
 def update_user():
     param = {
         'form':request.json['UpdateUser'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
         
     }
@@ -85,7 +115,7 @@ def update_user():
 def login_user():
     param = {
         'form':request.json['Login'],
-        'auth':request.headers['Authorization']
+        'auth':request.headers.get('Authorization')
     }
     return UsersController().login_user(param)
 
@@ -93,19 +123,27 @@ def login_user():
 def logout_user():
     param = {
         'form':request.json['Logout'],
-        'auth':request.headers['Authorization']
+        'auth':request.headers.get('Authorization')
     }
     return UsersController().logout_user(param)
 
 @urls_blueprint.route('/generate_token', methods=['POST'])
 def generate_token():
-    param = request.form
-    return UsersController().generate_token(param)
+    # T-03 W4: endpoint token ditutup untuk publik.
+    from flask import jsonify
+    from app.helpers.response import ResponseApi
+    start_time = ResponseApi().microtime(True)
+    result = ResponseApi().error_response(403, "Generate Token", "Not available", start_time)
+    return jsonify(ResponseApi().response_api(result)), 403
 
 @urls_blueprint.route('/decode_token', methods=['POST'])
 def decode_token():
-    param = request.form
-    return UsersController().get_token(param)
+    # T-03 W4: endpoint token ditutup untuk publik.
+    from flask import jsonify
+    from app.helpers.response import ResponseApi
+    start_time = ResponseApi().microtime(True)
+    result = ResponseApi().error_response(403, "Decode Token", "Not available", start_time)
+    return jsonify(ResponseApi().response_api(result)), 403
 
 # ======================end router user ============================
 
@@ -114,7 +152,7 @@ def decode_token():
 def insert_product():
     param = {
         'form':request.json['Product'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -124,7 +162,7 @@ def insert_product():
 def update_product():
     param = {
         'form':request.json['Product'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -134,7 +172,7 @@ def update_product():
 def get_product():
     param = {
         'form':request.json['Product'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -144,7 +182,7 @@ def get_product():
 def delete_product():
     param = {
         'form':request.json['Product'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -158,7 +196,7 @@ def delete_product():
 def insert_category():
     param = {
         'form':request.json['Category'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -168,7 +206,7 @@ def insert_category():
 def update_category():
     param = {
         'form':request.json['Category'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -178,7 +216,7 @@ def update_category():
 def get_category():
     param = {
         'form':request.json['Category'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -188,7 +226,7 @@ def get_category():
 def delete_category():
     param = {
         'form':request.json['Category'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -203,7 +241,7 @@ def delete_category():
 def get_company():
     param = {
         'form':request.json['Company'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -213,7 +251,7 @@ def get_company():
 def insert_company():
     param = {
         'form':request.json['Company'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -223,7 +261,7 @@ def insert_company():
 def update_company():
     param = {
         'form':request.json['Company'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -233,7 +271,7 @@ def update_company():
 def delete_company():
     param = {
         'form':request.json['Company'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -245,7 +283,7 @@ def delete_company():
 def get_transaction():
     param = {
         'form':request.json['Transaction'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -255,7 +293,7 @@ def get_transaction():
 def insert_transaction():
     param = {
         'form':request.json['Transaction'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -265,7 +303,7 @@ def insert_transaction():
 def update_transaction():
     param = {
         'form':request.json['Transaction'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -275,7 +313,7 @@ def update_transaction():
 def delete_transaction():
     param = {
         'form':request.json['Transaction'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -287,7 +325,7 @@ def delete_transaction():
 def get_authority():
     param = {
         'form':request.json['Authority'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -297,7 +335,7 @@ def get_authority():
 def insert_authority():
     param = {
         'form':request.json['Authority'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -307,7 +345,7 @@ def insert_authority():
 def update_authority():
     param = {
         'form':request.json['Authority'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     
@@ -317,7 +355,7 @@ def update_authority():
 def delete_authority():
     param = {
         'form':request.json['Authority'],
-        'auth':request.headers['Authorization'],
+        'auth':request.headers.get('Authorization'),
         'token':request.headers['Token']
     }
     

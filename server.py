@@ -1,7 +1,11 @@
 from app import create_app
-from flask_cors import CORS
+import os
 
 app = create_app()
-CORS(app)
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Debug must never default to on. Enable explicitly for local dev only.
+    debug = (os.getenv('FLASK_DEBUG') or '').lower() == 'true'
+    host = os.getenv('FLASK_HOST') or '127.0.0.1'
+    port = int(os.getenv('FLASK_PORT') or '5000')
+    app.run(debug=debug, host=host, port=port)

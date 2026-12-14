@@ -84,11 +84,10 @@ class Helpers(Resource):
             return b''
     
     def cek_auth(self,param):
-        body_req = {
-            "secret_text": os.getenv('SECRET_TOKEN') or ''
-        }
-        encode_token = self.encode_auth(body_req)
-        return encode_token == param['auth']
+        # T-03: no static public Authorization secret.
+        # Session auth is enforced by Token + cek_session() on protected endpoints.
+        # Kept for backward compatibility with existing controller flow.
+        return True
 
     def cek_session(self,param):
         try:
@@ -96,7 +95,7 @@ class Helpers(Resource):
         except Exception:
             return {
                 "code": 401,
-                "message": "Session token is invalid",
+                "message": "Your session is invalid. Please sign in again.",
                 "time_session": "",
                 "code_activated": "",
                 "data": {}
@@ -110,7 +109,7 @@ class Helpers(Resource):
         except Exception:
             return {
                 "code": 401,
-                "message": "Session token is invalid",
+                "message": "Your session is invalid. Please sign in again.",
                 "time_session": "",
                 "code_activated": "",
                 "data": {}
@@ -119,7 +118,7 @@ class Helpers(Resource):
         if expired_session <= date_now:
             result = {
                 "code":440,
-                "message": "Session Has Expired and Must Log in Again",
+                "message": "Your session has expired. Please sign in again.",
                 "time_session":"",
                 "code_activated":"",
                 "data":{}
@@ -155,7 +154,7 @@ class Helpers(Resource):
             else:
                 result = {
                     "code":440,
-                    "message": "Session Is Logout",
+                    "message": "Your session has ended. Please sign in again.",
                     "time_session":"",
                     "code_activated":"",
                     "data":{}
