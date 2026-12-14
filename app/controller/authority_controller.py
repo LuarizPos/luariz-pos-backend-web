@@ -56,17 +56,17 @@ class AuthorityController(Resource):
                             }
                             resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Delete Authority", "Get Authority Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Delete Authority", "Get Authority successfully.", start_time, resultData)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Authority", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Get Authority", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Get Authority", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Get Authority", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Get Authority", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Get Authority", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
 
@@ -89,7 +89,7 @@ class AuthorityController(Resource):
                             }    
                             resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Insert Authority", "Insert Authority Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Insert Authority", "Insert Authority successfully.", start_time, resultData)
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
@@ -97,11 +97,11 @@ class AuthorityController(Resource):
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Authority", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Insert Authority", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Insert Authority", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Insert Authority", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Insert Authority", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Insert Authority", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
 
@@ -125,7 +125,7 @@ class AuthorityController(Resource):
                             db.session.commit()
                             resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Update Authority", "Update Authority Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Update Authority", "Update Authority successfully.", start_time, resultData)
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
@@ -133,11 +133,11 @@ class AuthorityController(Resource):
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update Authority", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Update Authority", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Update Authority", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Update Authority", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Update Authority", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Update Authority", "Authentication failed.", start_time)
             
         response = ResponseApi().response_api(result)
         return response
@@ -176,17 +176,17 @@ class AuthorityController(Resource):
                                 }
                                 resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Delete Authority", "Delete Authority Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Delete Authority", "Delete Authority successfully.", start_time, resultData)
                         
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Authority", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Delete Authority", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Delete Authority", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Delete Authority", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Delete Authority", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Delete Authority", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response

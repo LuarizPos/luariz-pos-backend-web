@@ -27,17 +27,17 @@ class CartController(Resource):
                             Cart = CartModels.query.filter_by(id=id_cart).first()
                             data = carts_schema.dump(Cart)
                         
-                        result = ResponseApi().error_response(200, "Delete Cart", "Get Cart Succes", start_time, data)
+                        result = ResponseApi().error_response(200, "Delete Cart", "Get Cart successfully.", start_time, data)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Cart", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Get Cart", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Get Cart", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Get Cart", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Get Cart", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Get Cart", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
 
@@ -65,7 +65,7 @@ class CartController(Resource):
                                 "price" : price,
                             }    
                             resultData.append(data)
-                        result = ResponseApi().error_response(200, "Insert Cart", "Insert Cart Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Insert Cart", "Insert Cart successfully.", start_time, resultData)
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
@@ -73,11 +73,11 @@ class CartController(Resource):
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Cart", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Insert Cart", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Insert Cart", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Insert Cart", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Insert Cart", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Insert Cart", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
 
@@ -110,10 +110,10 @@ class CartController(Resource):
                             "code" : 200,
                             "SpeedTime" : ResponseApi().speed_response(start_time),
                             "endpoint": "Update Cart",
-                            "message": "Update Cart Succes",
+                            "message": "Update Cart successfully.",
                             "result": resultData
                         }
-                        result = ResponseApi().error_response(200, "Update Cart", "Cart Update Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Update Cart", "Cart Update successfully.", start_time, resultData)
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
@@ -121,11 +121,11 @@ class CartController(Resource):
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update Cart", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Update Cart", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Update Cart", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Update Cart", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Update Cart", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Update Cart", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
         
@@ -169,16 +169,16 @@ class CartController(Resource):
                                 }
                                 resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Delete Cart", "Cart Delete Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Delete Cart", "Cart Delete successfully.", start_time, resultData)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Cart", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Delete Cart", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Delete Cart", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Delete Cart", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Delete Cart", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Delete Cart", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response

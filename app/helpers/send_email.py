@@ -32,14 +32,14 @@ class SendEmail(Resource):
             mail.send(msg)
             response = {
                 "code":200,
-                "status":"Succes",
-                "Message":"Send Email Succes",
+                "status":"Success",
+                "Message":"Send Email successfully.",
             }
         except Exception as e:
             error  = str(e)
             response = {
                 "code":400,
-                "status":"Succes",
+                "status":"Success",
                 "Message":"Email Not Send",
         }
         

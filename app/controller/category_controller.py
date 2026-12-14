@@ -78,17 +78,17 @@ class CategoryController(Resource):
                             }
                             resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Get Category", "Get Category Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Get Category", "Get Category successfully.", start_time, resultData)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Category", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Get Category", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Get Category", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Get Category", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Get Category", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Get Category", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
     
@@ -116,17 +116,17 @@ class CategoryController(Resource):
                             }
                             resultData.append(data)
                             
-                        result = ResponseApi().error_response(200, "Insert Category", "Insert Category Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Insert Category", "Insert Category successfully.", start_time, resultData)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Category", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Insert Category", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Insert Category", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Insert Category", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Insert Category", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Insert Category", "Authentication failed.", start_time)
         
         response = ResponseApi().response_api(result)
         return response
@@ -154,16 +154,16 @@ class CategoryController(Resource):
                             db.session.commit()
                             resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Update Category", "Update Category Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Update Category", "Update Category successfully.", start_time, resultData)
                     # except Exception as e:
                     #     error  = str(e)
                     #     result = ResponseApi().error_response(400, "Update Category", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Update Category", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Update Category", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Update Category", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Update Category", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Update Category", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
     
@@ -200,17 +200,17 @@ class CategoryController(Resource):
                                     "name" : category_value['name'],
                                 }
                                 resultData.append(data)
-                        result = ResponseApi().error_response(200, "Delete Category", "Delete Category Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Delete Category", "Delete Category successfully.", start_time, resultData)
                         
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Category", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Delete Category", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Delete Category", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Delete Category", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Delete Category", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Delete Category", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response

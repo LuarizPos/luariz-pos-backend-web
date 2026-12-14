@@ -56,7 +56,7 @@ class UsersController(Resource):
                             "role_id":user_response['user_role_id'],
                             "token":user_response['token'],
                         }
-                        result = ResponseApi().error_response(200, "Get User", "Get User Succes", start_time, data)
+                        result = ResponseApi().error_response(200, "Get User", "Get User successfully.", start_time, data)
                     else:
                         result = ResponseApi().error_response(400, "Get User", "Your account email not found", start_time)
                  else:
@@ -64,7 +64,7 @@ class UsersController(Resource):
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Get User", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Get Users", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Get Users", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
     
@@ -109,7 +109,7 @@ class UsersController(Resource):
                                         "name" : input_data['name'],
                                         "email" : input_data['email']
                                     }
-                                    result = ResponseApi().error_response(200, "Register", "Register Succes Cek Your Email", start_time, data)
+                                    result = ResponseApi().error_response(200, "Register", "Registration successful. Check your email to confirm your account.", start_time, data)
                                 else:
                                     result = ResponseApi().error_response(400, "Register", "Company cannot be saved", start_time)
                             else:
@@ -125,9 +125,9 @@ class UsersController(Resource):
                     result = ResponseApi().error_response(validation['code'], "Logout", validation['message'], start_time)
                 
             else:
-                result = ResponseApi().error_response(400, "Register", "Form Request Is Empty", start_time)
+                result = ResponseApi().error_response(400, "Register", "Request form is empty.", start_time)
         else:
-            result = ResponseApi().error_response(400, "Register", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Register", "Authentication failed.", start_time)
         
         response = ResponseApi().response_api(result)
         return jsonify(response)
@@ -147,7 +147,7 @@ class UsersController(Resource):
                         if user:
                             user_response = _get_user_schema().dump(user)
                             if user_response['status'] == 'not_confirm':
-                                result = ResponseApi().error_response(400, "Login", "Your account email is not verify", start_time)
+                                result = ResponseApi().error_response(403, "Login", "Your email address has not been verified.", start_time)
                             else:
                                 if verify_password(user_response['password'], password):
                                     if needs_rehash(user_response['password']):
@@ -162,20 +162,21 @@ class UsersController(Resource):
                                         # print(data_company['name'])
                                         # pdb.run('mymodule.test()')
                                         data = {
+                                            "id": update_session['id'],
                                             "name":update_session['name'],
                                             "email":update_session['email'],
                                             "role_id":update_session['user_role_id'],
                                             "token":update_session['token'],
                                             "company":data_company
                                         }
-                                        result = ResponseApi().error_response(200, "Login", "Login Succes", start_time, data)
+                                        result = ResponseApi().error_response(200, "Login", "Signed in successfully.", start_time, data)
                                     else:    
                                         result = ResponseApi().error_response(400, "Login", "Failed Session", start_time)
                                 else:
-                                    result = ResponseApi().error_response(400, "Login", "Your account email is incorrect", start_time)
+                                    result = ResponseApi().error_response(400, "Login", "Incorrect email or password.", start_time)
                         else:
                             
-                            result = ResponseApi().error_response(400, "Login", "Your account email is incorrect", start_time)
+                            result = ResponseApi().error_response(400, "Login", "Incorrect email or password.", start_time)
                     else:
                         result = ResponseApi().error_response(validation['code'], "Logout", validation['message'], start_time)
                 except Exception as e:
@@ -183,9 +184,9 @@ class UsersController(Resource):
                     error  = str(e)
                     result = ResponseApi().error_response(400, "Login", error, start_time) 
             else:
-                result = ResponseApi().error_response(400, "Login", "Form Request Is Empty", start_time)
+                result = ResponseApi().error_response(400, "Login", "Request form is empty.", start_time)
         else:
-            result = ResponseApi().error_response(400, "Login", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Login", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result) 
         return response
 
@@ -220,9 +221,9 @@ class UsersController(Resource):
                                     "role_id":update_session['user_role_id'],
                                     "token":update_session['token'],
                                 }
-                                result = ResponseApi().error_response(200, "Logout", "Logout Succes", start_time, data)
+                                result = ResponseApi().error_response(200, "Logout", "Logout successfully.", start_time, data)
                         else:
-                            result = ResponseApi().error_response(400, "Logout", "Your account email is incorrect", start_time)
+                            result = ResponseApi().error_response(400, "Logout", "Incorrect email or password.", start_time)
                     else:
                         result = ResponseApi().error_response(validation['code'], "Logout", validation['message'], start_time)
                 except Exception as e:
@@ -230,9 +231,9 @@ class UsersController(Resource):
                     error  = str(e)
                     result = ResponseApi().error_response(400, "Logout", error, start_time) 
             else:
-                result = ResponseApi().error_response(400, "Logout", "Form Request Is Empty", start_time)
+                result = ResponseApi().error_response(400, "Logout", "Request form is empty.", start_time)
         else:
-            result = ResponseApi().error_response(400, "Logout", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Logout", "Authentication failed.", start_time)
 
         response = ResponseApi().response_api(result)
         return response
@@ -276,18 +277,18 @@ class UsersController(Resource):
                             Users.update(data)
                             db.session.commit()
                             resultData.append(data)
-                            result = ResponseApi().error_response(200, "Update Company", "Update Company Succes", start_time, resultData)
+                            result = ResponseApi().error_response(200, "Update Company", "Update Company successfully.", start_time, resultData)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update User", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Update User", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Update User", "Request form is empty.", start_time)
 
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Update User", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Update User", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Update User", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
 
@@ -333,7 +334,7 @@ class UsersController(Resource):
             # print(decode_token)
             # pdb.run('mymodule.test()')
         # else:
-        #     result = ResponseApi().error_response(400, "Verify Users", "Authentication signature calculation is wrong", start_time)
+        #     result = ResponseApi().error_response(400, "Verify Users", "Authentication failed.", start_time)
             response = ResponseApi().response_api(result)
             return response
 

@@ -5,14 +5,16 @@ from datetime import datetime
 class ResponseApi(Resource):
 
     def response_api(self,param):
+        # Timestamp = waktu server aktual (ISO-8601 dengan offset lokal server)
+        ts = datetime.now().astimezone().isoformat(timespec='seconds')
         response = {
             "API_LuarizPos": {
                 "Version": "V.1",
-                "Timestamp": "2020-10-03T02:10:14+07:00",
+                "Timestamp": ts,
                 "NameEnd": param['endpoint'],
                 "Status": "Complete",
                 "Message": {
-                    "Type": "Info",
+                    "Type": "Info" if param['code'] == 200 else "Error",
                     "ShortText": param['message'],
                     "Speed": param['SpeedTime'],
                     "Code": param['code']

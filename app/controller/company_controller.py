@@ -42,17 +42,17 @@ class ComponyController(Resource):
                             Company = CompanyModels.query.filter_by(id=id_company).first()
                             data = _get_company_schema().dump(Company)
                         
-                        result = ResponseApi().error_response(200, "Get Company", "Get Company Succes", start_time, data)
+                        result = ResponseApi().error_response(200, "Get Company", "Get Company successfully.", start_time, data)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Get Company", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Get Company", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Get Company", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Get Company", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Get Company", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Get Company", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
         
@@ -87,7 +87,7 @@ class ComponyController(Resource):
                                 "website" : website_company
                             }    
                             resultData.append(data)
-                        result = ResponseApi().error_response(200, "Insert Company", "Insert Company Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Insert Company", "Insert Company successfully.", start_time, resultData)
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
@@ -95,11 +95,11 @@ class ComponyController(Resource):
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Insert Company", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Insert Company", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Insert Company", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Insert Company", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Insert Company", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Insert Company", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
 
@@ -135,7 +135,7 @@ class ComponyController(Resource):
                             db.session.commit()
                             resultData.append(data)
                         
-                        result = ResponseApi().error_response(200, "Update Company", "Update Company Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Update Company", "Update Company successfully.", start_time, resultData)
                         # print(result)
                         # pdb.run('mymodule.test()')
                     except Exception as e:
@@ -143,11 +143,11 @@ class ComponyController(Resource):
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Update Company", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Update Company", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Update Company", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Update Company", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Update Company", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Update Company", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
 
@@ -197,17 +197,17 @@ class ComponyController(Resource):
                                 }
                                 resultData.append(data)
 
-                        result = ResponseApi().error_response(200, "Delete Company", "Delete Company Succes", start_time, resultData)
+                        result = ResponseApi().error_response(200, "Delete Company", "Delete Company successfully.", start_time, resultData)
                     except Exception as e:
                         raise_db_error(e)
                         error  = str(e)
                         result = ResponseApi().error_response(400, "Delete Company", error, start_time)
                 else:
-                    result = ResponseApi().error_response(400, "Delete Company", "Form Request Is Empty", start_time)
+                    result = ResponseApi().error_response(400, "Delete Company", "Request form is empty.", start_time)
             else:
                 result = ResponseApi().error_response(cek_session['code'], "Delete Company", cek_session['message'], start_time)
         else:
-            result = ResponseApi().error_response(400, "Delete Company", "Authentication signature calculation is wrong", start_time)
+            result = ResponseApi().error_response(400, "Delete Company", "Authentication failed.", start_time)
         response = ResponseApi().response_api(result)
         return response
         
