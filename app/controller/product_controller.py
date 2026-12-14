@@ -142,7 +142,7 @@ class ProductController(Resource):
                             product = ProductModels.query.filter_by(id=form_req['id_product']).first()
                             if product is not None:
                                 resultData.append(_product_view(_get_product_schema().dump(product)))
-                        result = ResponseApi().error_response(200, 'Get Product', 'Get Product Succes', start_time, resultData)
+                        result = ResponseApi().error_response(200, 'Get Product', 'Products retrieved successfully.', start_time, resultData)
                     except Exception as e:
                         raise_db_error(e)
                         result = ResponseApi().error_response(400, 'Get Product', str(e), start_time)
@@ -172,17 +172,27 @@ class ProductController(Resource):
                                     return _bad_image_response(start_time, 'Insert Product')
                                 image, id_cloudinary = uploaded
                             id_company = cek_session['data']['id_company']
+                            # validasi stok/price T-02
+                            try:
+                                stock = int(form_value.get('stock', 0))
+                                price = float(form_value.get('price', 0))
+                            except Exception:
+                                result = ResponseApi().error_response(400, 'Insert Product', 'stock/price is invalid', start_time)
+                                return ResponseApi().response_api(result)
+                            if stock < 0 or price < 0:
+                                result = ResponseApi().error_response(400, 'Insert Product', 'stock/price must be >= 0', start_time)
+                                return ResponseApi().response_api(result)
                             # id_imagekit selalu '' — kolom lama di basis data.
                             new_product = ProductModels(form_value['id_category'], id_company,
                                                         form_value['name'], form_value['description'],
-                                                        image, id_cloudinary, '', form_value['stock'], form_value['price'])
+                                                        image, id_cloudinary, '', stock, price)
                             db.session.add(new_product)
                             db.session.commit()
                             data_product = _get_product_schema().dump(new_product)
                             view = _product_view(data_product)
                             view['id_company'] = data_product['id_company']
                             resultData.append(view)
-                        result = ResponseApi().error_response(200, 'Insert Product', 'Insert Product Succes', start_time, resultData)
+                        result = ResponseApi().error_response(200, 'Insert Product', 'Product created successfully.', start_time, resultData)
                     except Exception as e:
                         db.session.rollback()
                         raise_db_error(e)
@@ -239,7 +249,7 @@ class ProductController(Resource):
                             view = _product_view(_get_product_schema().dump(updated))
                             view['id_company'] = datas['id_company']
                             resultData.append(view)
-                        result = ResponseApi().error_response(200, 'Update Product', 'Update Product Succes', start_time, resultData)
+                        result = ResponseApi().error_response(200, 'Update Product', 'Product updated successfully.', start_time, resultData)
                     except Exception as e:
                         db.session.rollback()
                         raise_db_error(e)
@@ -280,7 +290,7 @@ class ProductController(Resource):
                                 db.session.delete(product)
                                 db.session.commit()
                                 resultData.append({'id_product': data['id'], 'name': data['name']})
-                        result = ResponseApi().error_response(200, 'Delete Product', 'Delete Product Succes', start_time, resultData)
+                        result = ResponseApi().error_response(200, 'Delete Product', 'Product deleted successfully.', start_time, resultData)
                     except Exception as e:
                         db.session.rollback()
                         raise_db_error(e)
